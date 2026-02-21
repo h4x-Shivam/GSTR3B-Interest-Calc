@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GST Interest Calculator | Section 50 & Rule 88B</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh}
+.header{background:linear-gradient(135deg,#1a237e,#283593);padding:20px 30px;border-bottom:2px solid #3949ab}
+.header h1{font-size:1.6rem;color:#fff;font-weight:700}
+.header p{color:#90caf9;font-size:.85rem;margin-top:4px}
+.badge{display:inline-block;background:#e53935;color:#fff;font-size:.7rem;padding:2px 8px;border-radius:10px;margin-left:8px;vertical-align:middle}
+.container{max-width:1100px;margin:0 auto;padding:20px}
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:#1a1d27;padding:6px;border-radius:10px}
+.tab-btn{flex:1;padding:10px;border:none;background:transparent;color:#94a3b8;cursor:pointer;border-radius:7px;font-size:.85rem;font-weight:600;transition:all .2s}
+.tab-btn.active{background:#3949ab;color:#fff}
+.tab-btn:hover:not(.active){background:#1e2333;color:#e2e8f0}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.card{background:#1a1d27;border:1px solid #2d3148;border-radius:12px;padding:22px;margin-bottom:18px}
+.card h3{color:#90caf9;font-size:1rem;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #2d3148}
+.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:14px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group label{font-size:.8rem;color:#94a3b8;font-weight:600}
+.form-group input,.form-group select,.form-group textarea{background:#0f1117;border:1px solid #2d3148;color:#e2e8f0;padding:9px 12px;border-radius:7px;font-size:.9rem;outline:none;transition:border .2s}
+.form-group input:focus,.form-group select:focus{border-color:#3949ab}
+.form-group select option{background:#1a1d27}
+.btn{padding:10px 22px;border:none;border-radius:8px;cursor:pointer;font-size:.9rem;font-weight:600;transition:all .2s}
+.btn-primary{background:#3949ab;color:#fff}
+.btn-primary:hover{background:#1a237e}
+.btn-success{background:#2e7d32;color:#fff}
+.btn-success:hover{background:#1b5e20}
+.btn-warning{background:#e65100;color:#fff}
+.btn-warning:hover{background:#bf360c}
+.btn-outline{background:transparent;border:1px solid #3949ab;color:#90caf9}
+.btn-outline:hover{background:#1a237e}
+.btn-sm{padding:6px 14px;font-size:.8rem}
+.upload-zone{border:2px dashed #2d3148;border-radius:10px;padding:30px;text-align:center;cursor:pointer;transition:border .2s;background:#0f1117}
+.upload-zone:hover,.upload-zone.drag{border-color:#3949ab;background:#12173a}
+.upload-zone input[type=file]{display:none}
+.upload-zone p{color:#94a3b8;font-size:.9rem;margin-top:8px}
+.upload-zone .icon{font-size:2.5rem;color:#3949ab}
+.upload-status{margin-top:10px;padding:10px 14px;border-radius:7px;font-size:.85rem;display:none}
+.upload-status.success{background:#1b5e2022;border:1px solid #2e7d32;color:#a5d6a7}
+.upload-status.error{background:#b71c1c22;border:1px solid #c62828;color:#ef9a9a}
+.info-box{background:#0d1b2a;border-left:4px solid #3949ab;padding:12px 16px;border-radius:0 8px 8px 0;font-size:.85rem;color:#90caf9;margin-bottom:14px}
+.info-box.warning{border-color:#f57f17;color:#ffcc80}
+.info-box.covid{border-color:#e53935;color:#ef9a9a}
+.result-table{width:100%;border-collapse:collapse;font-size:.85rem}
+.result-table th{background:#12173a;color:#90caf9;padding:10px 12px;text-align:left;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px}
+.result-table td{padding:10px 12px;border-bottom:1px solid #1e2333}
+.result-table tr:hover td{background:#1e2333}
+.result-table .amount{text-align:right;font-family:monospace}
+.result-table .highlight{background:#1a237e22}
+.result-table .covid-row td{color:#ef9a9a}
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px}
+.summary-card{background:#12173a;border:1px solid #2d3148;border-radius:10px;padding:16px;text-align:center}
+.summary-card .amount{font-size:1.4rem;font-weight:700;color:#64b5f6;font-family:monospace}
+.summary-card .label{font-size:.78rem;color:#94a3b8;margin-top:4px}
+.section-divider{height:1px;background:#2d3148;margin:20px 0}
+.calc-type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.calc-type-card{border:2px solid #2d3148;border-radius:10px;padding:16px;cursor:pointer;transition:all .2s;text-align:center}
+.calc-type-card:hover{border-color:#3949ab}
+.calc-type-card.selected{border-color:#3949ab;background:#12173a}
+.calc-type-card h4{color:#e2e8f0;font-size:.9rem;margin-bottom:6px}
+.calc-type-card p{color:#94a3b8;font-size:.78rem}
+.calc-type-card .icon2{font-size:1.8rem;margin-bottom:8px}
+.period-row{display:grid;grid-template-columns:150px 160px 160px 140px 1fr;gap:10px;align-items:center;padding:10px;border-radius:8px;background:#0f1117;border:1px solid #1e2333;margin-bottom:8px}
+.period-row label{font-size:.78rem;color:#94a3b8}
+.add-row-btn{width:100%;padding:8px;background:#12173a;border:1px dashed #2d3148;color:#94a3b8;cursor:pointer;border-radius:7px;font-size:.85rem;transition:all .2s}
+.add-row-btn:hover{border-color:#3949ab;color:#90caf9}
+.remove-btn{background:none;border:none;color:#ef5350;cursor:pointer;font-size:1.1rem;padding:4px}
+.tag{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:10px;font-weight:600}
+.tag-covid{background:#c62828;color:#ffcdd2}
+.tag-normal{background:#1565c0;color:#bbdefb}
+.tag-disaster{background:#6a1b9a;color:#e1bee7}
+.tag-extended{background:#e65100;color:#ffe0b2}
+.flex-end{display:flex;justify-content:flex-end;gap:10px}
+.rule-note{font-size:.78rem;color:#94a3b8;margin-top:4px;font-style:italic}
+@media(max-width:700px){.calc-type-grid{grid-template-columns:1fr}.period-row{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto}}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🧮 GST Interest Calculator <span class="badge">Section 50 | Rule 88B</span></h1>
+  <p>Covers delayed filing, delayed payment & wrong ITC utilisation &nbsp;|&nbsp; State-wise due dates &nbsp;|&nbsp; COVID-19 concessions auto-applied</p>
+</div>
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('setup')">⚙️ Setup</button>
+    <button class="tab-btn" onclick="showTab('upload')">📂 Upload Ledger</button>
+    <button class="tab-btn" onclick="showTab('calculate')">🧮 Calculate</button>
+    <button class="tab-btn" onclick="showTab('results')">📊 Results</button>
+  </div>
+
+  <!-- TAB 1: SETUP -->
+  <div id="tab-setup" class="tab-content active">
+    <div class="card">
+      <h3>📋 Taxpayer Profile</h3>
+      <div class="form-row">
+        <div class="form-group"><label>GSTIN (optional)</label><input id="gstin" maxlength="15" placeholder="e.g. 27AAAAA0000A1Z5"></div>
+        <div class="form-group"><label>Trade Name (optional)</label><input id="tradename" placeholder="Business name"></div>
+        <div class="form-group">
+          <label>State / UT *</label>
+          <select id="state">
+            <option value="">-- Select State --</option>
+            <optgroup label="Category X (Due: 22nd)">
+              <option value="X-CG">Chhattisgarh</option><option value="X-MP">Madhya Pradesh</option>
+              <option value="X-GJ">Gujarat</option><option value="X-MH">Maharashtra</option>
+              <option value="X-KA">Karnataka</option><option value="X-GA">Goa</option>
+              <option value="X-KL">Kerala</option><option value="X-TN">Tamil Nadu</option>
+              <option value="X-TS">Telangana</option><option value="X-AP">Andhra Pradesh</option>
+              <option value="X-DD">Daman &amp; Diu</option><option value="X-DN">Dadra &amp; NH</option>
+              <option value="X-PY">Puducherry</option><option value="X-AN">A&amp;N Islands</option>
+              <option value="X-LD">Lakshadweep</option>
+            </optgroup>
+            <optgroup label="Category Y (Due: 24th)">
+              <option value="Y-HP">Himachal Pradesh</option><option value="Y-PB">Punjab</option>
+              <option value="Y-UK">Uttarakhand</option><option value="Y-HR">Haryana</option>
+              <option value="Y-RJ">Rajasthan</option><option value="Y-UP">Uttar Pradesh</option>
+              <option value="Y-BR">Bihar</option><option value="Y-SK">Sikkim</option>
+              <option value="Y-AR">Arunachal Pradesh</option><option value="Y-NL">Nagaland</option>
+              <option value="Y-MN">Manipur</option><option value="Y-MZ">Mizoram</option>
+              <option value="Y-TR">Tripura</option><option value="Y-ML">Meghalaya</option>
+              <option value="Y-AS">Assam</option><option value="Y-WB">West Bengal</option>
+              <option value="Y-JH">Jharkhand</option><option value="Y-OD">Odisha</option>
+              <option value="Y-JK">Jammu &amp; Kashmir</option><option value="Y-LA">Ladakh</option>
+              <option value="Y-CH">Chandigarh</option><option value="Y-DL">Delhi</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Annual Turnover *</label>
+          <select id="turnover">
+            <option value="above5cr">Above ₹5 Crore (Monthly filer)</option>
+            <option value="below5cr">Up to ₹5 Crore (QRMP Scheme)</option>
+          </select>
+        </div>
+      </div>
+      <div class="info-box" id="filing-info">📌 Monthly filer: GSTR-3B due on <strong>20th</strong> of each following month for all states.</div>
+      <div class="flex-end"><button class="btn btn-primary" onclick="showTab('upload')">Next → Upload Ledger</button></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: UPLOAD -->
+  <div id="tab-upload" class="tab-content">
+    <div class="card">
+      <h3>📥 Electronic Cash Ledger</h3>
+      <div class="info-box">Download from GST Portal → Services → Ledgers → Electronic Cash Ledger → Save as Excel. Required for Delayed Filing &amp; Delayed Payment calculations.</div>
+      <div class="upload-zone" onclick="document.getElementById('cashFile').click()" id="cashZone">
+        <div class="icon">📊</div>
+        <strong>Click or Drag to Upload Cash Ledger</strong>
+        <p>Supports .xlsx / .xls / .csv from GST Portal</p>
+        <input type="file" id="cashFile" accept=".xlsx,.xls,.csv" onchange="handleUpload(this,'cash')">
+      </div>
+      <div class="upload-status" id="cashStatus"></div>
+    </div>
+    <div class="card">
+      <h3>📥 Electronic Credit Ledger (ITC)</h3>
+      <div class="info-box">Download from GST Portal → Services → Ledgers → Electronic Credit Ledger. Required for Wrong ITC Utilisation calculations.</div>
+      <div class="upload-zone" onclick="document.getElementById('creditFile').click()" id="creditZone">
+        <div class="icon">💳</div>
+        <strong>Click or Drag to Upload Credit Ledger</strong>
+        <p>Supports .xlsx / .xls / .csv from GST Portal</p>
+        <input type="file" id="creditFile" accept=".xlsx,.xls,.csv" onchange="handleUpload(this,'credit')">
+      </div>
+      <div class="upload-status" id="creditStatus"></div>
+    </div>
+    <div class="card">
+      <h3>📌 Don't have the ledger? Enter data manually</h3>
+      <p style="color:#94a3b8;font-size:.85rem">You can skip upload and enter period-wise data manually in the Calculate tab.</p>
+    </div>
+    <div class="flex-end"><button class="btn btn-primary" onclick="showTab('calculate')">Next → Calculate</button></div>
+  </div>
+
+  <!-- TAB 3: CALCULATE -->
+  <div id="tab-calculate" class="tab-content">
+    <div class="card">
+      <h3>📐 Select Interest Type</h3>
+      <div class="calc-type-grid">
+        <div class="calc-type-card selected" onclick="selectCalcType('filing',this)">
+          <div class="icon2">📅</div><h4>Delayed Filing</h4>
+          <p>Rule 88B(1) — Interest on tax paid via Cash Ledger after due date</p>
+        </div>
+        <div class="calc-type-card" onclick="selectCalcType('payment',this)">
+          <div class="icon2">💰</div><h4>Delayed Payment</h4>
+          <p>Rule 88B(2) — Interest on unpaid tax from due date to payment date</p>
+        </div>
+        <div class="calc-type-card" onclick="selectCalcType('itc',this)">
+          <div class="icon2">🔄</div><h4>Wrong ITC Utilisation</h4>
+          <p>Rule 88B(3) / S.50(3) — Interest from utilisation to reversal date</p>
+        </div>
+      </div>
+      <div class="rule-note" id="rule-note">📜 Rule 88B(1): Interest is only on the net cash paid after due date. Cash already deposited in ledger before due date is excluded.</div>
+    </div>
+    <div class="card">
+      <h3>📝 Period-wise Data <span style="color:#94a3b8;font-size:.8rem;font-weight:400">— Auto-filled from ledger if uploaded, or enter manually</span></h3>
+      <div id="period-col-header" style="display:grid;grid-template-columns:150px 160px 160px 140px 1fr;gap:10px;padding:0 0 6px 0;font-size:.75rem;color:#64b5f6;font-weight:600">
+        <span>Tax Period</span><span>Due Date (auto)</span><span>Actual Date</span><span>Tax Amount (₹)</span><span>Cash in Ledger before Due Date (₹) <span style="font-size:.7rem;color:#94a3b8">(Delayed Filing only)</span></span>
+      </div>
+      <div id="period-rows"></div>
+      <button class="add-row-btn" onclick="addRow()">+ Add Period</button>
+      <div class="section-divider"></div>
+      <div class="form-row" style="max-width:500px" id="itc-extra" style="display:none">
+        <div class="form-group"><label>Date of ITC Utilisation</label><input type="date" id="itcUtilDate"></div>
+        <div class="form-group"><label>Date of Reversal / Payment</label><input type="date" id="itcRevDate"></div>
+        <div class="form-group"><label>ITC Amount Wrongly Utilised (₹)</label><input type="number" id="itcAmount" placeholder="0"></div>
+      </div>
+      <div class="flex-end" style="margin-top:12px">
+        <button class="btn btn-outline btn-sm" onclick="clearRows()">Clear All</button>
+        <button class="btn btn-primary" onclick="calculate()">🧮 Calculate Interest</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: RESULTS -->
+  <div id="tab-results" class="tab-content">
+    <div id="results-placeholder" class="card" style="text-align:center;padding:40px">
+      <div style="font-size:3rem">📊</div>
+      <p style="color:#94a3b8;margin-top:10px">Run calculation to see results here</p>
+    </div>
+    <div id="results-content" style="display:none">
+      <div class="summary-grid" id="summary-grid"></div>
+      <div class="card">
+        <h3>📋 Period-wise Interest Calculation</h3>
+        <div style="overflow-x:auto"><table class="result-table" id="result-table"></table></div>
+      </div>
+      <div class="card">
+        <h3>📌 Notes & Applied Rules</h3>
+        <div id="result-notes"></div>
+      </div>
+      <div class="flex-end">
+        <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ Print Report</button>
+        <button class="btn btn-success btn-sm" onclick="exportExcel()">📥 Export to Excel</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+// ============================================================
+// DATA & CONSTANTS
+// ============================================================
+const RATE_NORMAL = 18;
+const RATE_ITC_WRONG = 18; // Proposed 18% (was 24%)
+
+// COVID interest rate exceptions — {period key: {rule, rate1, days1, rate2, days2, rate3}}
+// Period key format: "YYYY-MM" (month the tax relates to)
+// For >5cr: 9% for first 15 days, then 18%
+// For <=5cr: 0% first 15 days, 9% next 15 days, 18% thereafter
+const COVID_INTEREST_EXCEPTIONS = {
+  // 2020 wave (Feb-Jul 2020 returns for >5cr: standard 18% but with extended due dates; for <=5cr: reduced)
+  "2020-02":{ above5cr:{seg:[{days:null,rate:18}]}, below5cr:{seg:[{days:30,rate:0},{days:null,rate:9}]} },
+  "2020-03":{ above5cr:{seg:[{days:null,rate:18}]}, below5cr:{seg:[{days:15,rate:0},{days:null,rate:9}]} },
+  "2020-04":{ above5cr:{seg:[{days:null,rate:18}]}, below5cr:{seg:[{days:15,rate:0},{days:null,rate:9}]} },
+  "2020-05":{ above5cr:{seg:[{days:null,rate:18}]}, below5cr:{seg:[{days:15,rate:0},{days:null,rate:9}]} },
+  "2020-06":{ above5cr:{seg:[{days:null,rate:18}]}, below5cr:{seg:[{days:15,rate:0},{days:null,rate:9}]} },
+  "2020-07":{ above5cr:{seg:[{days:null,rate:18}]}, below5cr:{seg:[{days:15,rate:0},{days:null,rate:9}]} },
+  // 2021 wave (Mar-May 2021)
+  "2021-03":{ above5cr:{seg:[{days:15,rate:9},{days:null,rate:18}]}, below5cr:{seg:[{days:15,rate:0},{days:15,rate:9},{days:null,rate:18}]} },
+  "2021-04":{ above5cr:{seg:[{days:15,rate:9},{days:null,rate:18}]}, below5cr:{seg:[{days:15,rate:0},{days:15,rate:9},{days:null,rate:18}]} },
+  "2021-05":{ above5cr:{seg:[{days:15,rate:9},{days:null,rate:18}]}, below5cr:{seg:[{days:15,rate:0},{days:15,rate:9},{days:null,rate:18}]} },
+};
+
+// Due date overrides for specific periods (yyyy-mm) — state-specific or universal extensions
+// Format: "YYYY-MM": { above5cr: "YYYY-MM-DD", catX: "YYYY-MM-DD", catY: "YYYY-MM-DD" }
+const DUE_DATE_OVERRIDES = {
+  // COVID 2020 extensions for >5cr
+  "2020-02":{ above5cr:"2020-06-24" },
+  "2020-03":{ above5cr:"2020-06-24" },
+  "2020-04":{ above5cr:"2020-06-24" },
+  "2020-05":{ above5cr:"2020-06-27" },
+  "2020-06":{ above5cr:"2020-09-27" },
+  "2020-07":{ above5cr:"2020-09-27" },
+  "2020-08":{ above5cr:"2020-10-01" },
+  "2020-09":{ above5cr:"2020-11-20" },
+  // COVID 2020 extensions for <=5cr (QRMP not yet in effect, so monthly)
+  // 2021 extensions
+  "2021-03":{ above5cr:"2021-05-20" },
+  "2021-04":{ above5cr:"2021-06-20" },
+  "2021-05":{ above5cr:"2021-07-20" },
+  // Technical glitch April 2022
+  "2022-04":{ above5cr:"2022-05-24" },
+  // Election extension Oct 2024 for MH/JH (handled in getStandardDueDate)
+  "2024-10-MH":{ above5cr:"2024-11-21" },
+  "2024-10-JH":{ above5cr:"2024-11-21" },
+  // Gujarat disaster (Kutch etc.) May 2023
+  "2023-05-GJ":{ above5cr:"2023-06-30" },
+};
+
+// States that had MH/JH election extension Oct 2024
+const ELECTION_EXT_STATES_OCT2024 = ["X-MH","Y-JH"];
+
+// State category: X=22, Y=24
+function getStateCategory(stateVal){ return stateVal.startsWith("X") ? "X" : "Y"; }
+
+// Compute the standard GSTR-3B due date for a given period
+// period: "YYYY-MM" (tax month/quarter start month)
+// turnover: "above5cr" | "below5cr"
+// stateCat: "X" | "Y"
+// stateCode: full state code e.g. "X-MH"
+function getStandardDueDate(period, turnover, stateCat, stateCode){
+  const [yr, mo] = period.split("-").map(Number);
+  // Check state-specific overrides first
+  const stateKey = `${period}-${stateCode.split("-")[1]}`;
+  if(DUE_DATE_OVERRIDES[stateKey] && DUE_DATE_OVERRIDES[stateKey][turnover]){
+    return DUE_DATE_OVERRIDES[stateKey][turnover];
+  }
+  // Check universal overrides
+  if(DUE_DATE_OVERRIDES[period] && DUE_DATE_OVERRIDES[period][turnover]){
+    return DUE_DATE_OVERRIDES[period][turnover];
+  }
+  if(turnover === "above5cr"){
+    // Due on 20th of next month
+    let nm = mo === 12 ? 1 : mo+1;
+    let ny = mo === 12 ? yr+1 : yr;
+    return `${ny}-${String(nm).padStart(2,"0")}-20`;
+  } else {
+    // QRMP: quarterly filing
+    // Quarters: Jan-Mar → Apr 22/24, Apr-Jun → Jul 22/24, Jul-Sep → Oct 22/24, Oct-Dec → Jan 22/24
+    // mo is the start month of the quarter
+    const qMap = {1:{nm:4,ny:0},4:{nm:7,ny:0},7:{nm:10,ny:0},10:{nm:1,ny:1}};
+    // Find quarter for this month
+    let qStart = mo <= 3 ? 1 : mo <= 6 ? 4 : mo <= 9 ? 7 : 10;
+    const q = qMap[qStart];
+    let ny = yr + q.ny;
+    let nm = q.nm;
+    let day = stateCat === "X" ? 22 : 24;
+    return `${ny}-${String(nm).padStart(2,"0")}-${day}`;
+  }
+}
+
+// Shared state
+let calcType = "filing";
+let cashData = [], creditData = [];
+let periodRows = [];
+
+// ============================================================
+// UI FUNCTIONS
+// ============================================================
+function showTab(id){
+  document.querySelectorAll(".tab-content").forEach(t=>t.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("tab-"+id).classList.add("active");
+  const idx = {setup:0,upload:1,calculate:2,results:3}[id];
+  document.querySelectorAll(".tab-btn")[idx].classList.add("active");
+}
+
+document.getElementById("turnover").addEventListener("change", updateFilingInfo);
+document.getElementById("state").addEventListener("change", updateFilingInfo);
+function updateFilingInfo(){
+  const t = document.getElementById("turnover").value;
+  const s = document.getElementById("state").value;
+  const cat = s ? getStateCategory(s) : "";
+  const info = document.getElementById("filing-info");
+  if(t==="above5cr") info.innerHTML = `📌 Monthly filer: GSTR-3B due on <strong>20th of each following month</strong> for all states.`;
+  else if(s) info.innerHTML = `📌 QRMP filer: Due on <strong>${cat==="X"?"22nd":"24th"}</strong> of month after quarter-end (Category ${cat} state).`;
+  else info.innerHTML = `📌 Select a state to see your QRMP due date.`;
+  // Refresh rows due dates
+  document.querySelectorAll(".row-period").forEach(sel=>{ updateRowDueDate(sel.closest(".period-row")); });
+}
+
+function selectCalcType(type, el){
+  calcType = type;
+  document.querySelectorAll(".calc-type-card").forEach(c=>c.classList.remove("selected"));
+  el.classList.add("selected");
+  const notes = {
+    filing:"📜 Rule 88B(1): Interest is only on the net cash paid after due date. Cash already deposited in e-Cash ledger before due date is EXCLUDED from interest base.",
+    payment:"📜 Rule 88B(2): Interest on the full unpaid tax amount from due date until actual payment date.",
+    itc:"📜 Rule 88B(3) / Section 50(3): Interest at 18% p.a. on ITC wrongly availed AND utilised, from date of utilisation to date of reversal or repayment."
+  };
+  document.getElementById("rule-note").textContent = notes[type];
+  const itcExtra = document.getElementById("itc-extra");
+  itcExtra.style.display = type==="itc" ? "grid" : "none";
+  const header = document.getElementById("period-col-header");
+  if(type==="itc"){ header.style.display="none"; document.getElementById("period-rows").style.display="none"; }
+  else{ header.style.display="grid"; document.getElementById("period-rows").style.display="block"; }
+}
+
+let rowCounter = 0;
+function addRow(period="", dueDate="", actualDate="", taxAmt="", cashBefore=""){
+  rowCounter++;
+  const id = rowCounter;
+  const div = document.createElement("div");
+  div.className = "period-row"; div.id = "row-"+id;
+  div.innerHTML = `
+    <div class="form-group"><input class="row-period" type="month" value="${period}" onchange="updateRowDueDate(this.closest('.period-row'))" style="width:100%"></div>
+    <div class="form-group"><input class="row-due" type="date" value="${dueDate}" style="width:100%;background:#0a0d15;color:#64b5f6"></div>
+    <div class="form-group"><input class="row-actual" type="date" value="${actualDate}" style="width:100%"></div>
+    <div class="form-group"><input class="row-tax" type="number" value="${taxAmt}" placeholder="0.00" style="width:100%"></div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <div class="form-group" style="flex:1"><input class="row-cash" type="number" value="${cashBefore}" placeholder="0.00 (if any)" style="width:100%"></div>
+      <button class="remove-btn" onclick="this.closest('.period-row').remove()">✕</button>
+    </div>`;
+  document.getElementById("period-rows").appendChild(div);
+  if(period) updateRowDueDate(div);
+}
+
+function updateRowDueDate(row){
+  const period = row.querySelector(".row-period").value; // YYYY-MM
+  if(!period) return;
+  const turnover = document.getElementById("turnover").value;
+  const stateVal = document.getElementById("state").value;
+  if(!stateVal){ return; }
+  const stateCat = getStateCategory(stateVal);
+  const due = getStandardDueDate(period, turnover, stateCat, stateVal);
+  row.querySelector(".row-due").value = due;
+}
+
+function clearRows(){ document.getElementById("period-rows").innerHTML=""; rowCounter=0; }
+
+// Initialize with 3 blank rows
+addRow(); addRow(); addRow();
+
+// Drag and drop
+["cashZone","creditZone"].forEach(zid=>{
+  const z = document.getElementById(zid);
+  z.addEventListener("dragover",e=>{e.preventDefault();z.classList.add("drag")});
+  z.addEventListener("dragleave",()=>z.classList.remove("drag"));
+  z.addEventListener("drop",e=>{e.preventDefault();z.classList.remove("drag");const f=e.dataTransfer.files[0];if(f){const inp=z.querySelector("input");inp.files=e.dataTransfer.files;inp.dispatchEvent(new Event("change"))}});
+});
+
+function handleUpload(input, type){
+  const file = input.files[0]; if(!file) return;
+  const status = document.getElementById(type+"Status");
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const wb = XLSX.read(e.target.result,{type:"array"});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const data = XLSX.utils.sheet_to_json(ws,{defval:""});
+      if(type==="cash"){ cashData=data; }
+      else{ creditData=data; }
+      status.style.display="block"; status.className="upload-status success";
+      status.innerHTML = `✅ <strong>${file.name}</strong> loaded — ${data.length} rows found. Auto-populating periods...`;
+      if(type==="cash") autofillFromCashLedger(data);
+    }catch(err){
+      status.style.display="block"; status.className="upload-status error";
+      status.innerHTML = `❌ Error reading file: ${err.message}. Please ensure it is an Excel file from the GST portal.`;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function autofillFromCashLedger(data){
+  // Extract unique periods and tax amounts from cash ledger
+  // The portal ledger uses columns like: Date, Description, IGST Tax Dr, CGST Tax Dr, SGST Tax Dr, etc.
+  // We look for debit entries related to return filing
+  const periods = {};
+  data.forEach(row=>{
+    const desc = String(row["Description"]||row["Remarks"]||row["Narration"]||"").toLowerCase();
+    const dateStr = row["Date"]||row["Transaction Date"]||"";
+    if(!dateStr) return;
+    // Parse date
+    let d; try{ d=new Date(dateStr); }catch{return;}
+    if(isNaN(d)) return;
+    const mo = String(d.getMonth()+1).padStart(2,"0");
+    const yr = d.getFullYear();
+    // Try to find GSTR-3B related entries
+    if(desc.includes("3b")||desc.includes("gstr3b")||desc.includes("return")||desc.includes("tax payment")||desc.includes("pmtdr")){
+      const period = `${yr}-${mo}`;
+      // Sum tax amounts
+      const igst = parseFloat(row["IGST Tax Dr"]||row["IGST"]||0)||0;
+      const cgst = parseFloat(row["CGST Tax Dr"]||row["CGST"]||0)||0;
+      const sgst = parseFloat(row["SGST Tax Dr"]||row["SGST"]||0)||0;
+      const total = igst+cgst+sgst;
+      if(total>0){
+        if(!periods[period]) periods[period]={date:dateStr,total:0};
+        periods[period].total += total;
+        periods[period].date = dateStr;
+      }
+    }
+  });
+  // Populate rows
+  if(Object.keys(periods).length>0){
+    clearRows();
+    Object.entries(periods).sort().forEach(([period,v])=>{
+      const actualDate = new Date(v.date).toISOString().split("T")[0];
+      addRow(period,"",actualDate,v.total.toFixed(2),"");
+    });
+  }
+}
+
+// ============================================================
+// INTEREST CALCULATION ENGINE
+// ============================================================
+function daysBetween(a,b){
+  const da=new Date(a), db=new Date(b);
+  return Math.max(0, Math.round((db-da)/(1000*60*60*24)));
+}
+
+function getCovidSegments(period, turnoverCat){
+  const key = period.substring(0,7); // YYYY-MM
+  const ex = COVID_INTEREST_EXCEPTIONS[key];
+  if(!ex) return null;
+  return turnoverCat==="above5cr" ? ex.above5cr.seg : ex.below5cr.seg;
+}
+
+// Calculate interest for a given number of days with possibly segmented rates
+function calcInterestSegmented(principal, totalDays, segments){
+  let interest = 0, remaining = totalDays;
+  const log = [];
+  for(const seg of segments){
+    if(remaining <= 0) break;
+    const d = seg.days ? Math.min(seg.days, remaining) : remaining;
+    const amt = principal * seg.rate / 100 / 365 * d;
+    log.push({days:d, rate:seg.rate, amount:amt});
+    interest += amt;
+    remaining -= d;
+  }
+  return {total:interest, log};
+}
+
+function calculate(){
+  const state = document.getElementById("state").value;
+  const turnover = document.getElementById("turnover").value;
+  if(!state){ alert("Please select your State in the Setup tab first."); return; }
+
+  if(calcType==="itc"){
+    calculateITC(); return;
+  }
+
+  const rows = document.querySelectorAll(".period-row");
+  if(rows.length===0){ alert("Please add at least one period row."); return; }
+
+  const results = [];
+  let totalInterest = 0;
+
+  rows.forEach(row=>{
+    const period = row.querySelector(".row-period").value;
+    const dueDate = row.querySelector(".row-due").value;
+    const actualDate = row.querySelector(".row-actual").value;
+    const taxAmt = parseFloat(row.querySelector(".row-tax").value)||0;
+    const cashBefore = parseFloat(row.querySelector(".row-cash").value)||0;
+    if(!period||!dueDate||!actualDate||taxAmt<=0) return;
+
+    const days = daysBetween(dueDate, actualDate);
+    if(days<=0){ results.push({period,dueDate,actualDate,taxAmt,cashBefore,days:0,principal:0,interest:0,segments:[],tag:"On-time",covidApplied:false}); return; }
+
+    // Effective principal
+    let principal = taxAmt;
+    if(calcType==="filing") principal = Math.max(0, taxAmt - cashBefore);
+
+    const periodKey = period.substring(0,7);
+    const covidSegs = getCovidSegments(periodKey, turnover);
+    let interestCalc, covidApplied=false, tag="Normal";
+
+    if(covidSegs){
+      interestCalc = calcInterestSegmented(principal, days, covidSegs);
+      covidApplied = true; tag="COVID Concession";
+    } else {
+      interestCalc = calcInterestSegmented(principal, days, [{days:null,rate:RATE_NORMAL}]);
+    }
+
+    totalInterest += interestCalc.total;
+    results.push({period,dueDate,actualDate,taxAmt,cashBefore,days,principal,interest:interestCalc.total,segments:interestCalc.log,tag,covidApplied});
+  });
+
+  if(results.length===0){ alert("No valid period data found. Please fill in the period rows."); return; }
+
+  showResults(results, totalInterest, turnover, state);
+  showTab("results");
+}
+
+function calculateITC(){
+  const utilDate = document.getElementById("itcUtilDate").value;
+  const revDate = document.getElementById("itcRevDate").value;
+  const amount = parseFloat(document.getElementById("itcAmount").value)||0;
+  if(!utilDate||!revDate||amount<=0){ alert("Please fill in ITC utilisation date, reversal date, and amount."); return; }
+  const days = daysBetween(utilDate, revDate);
+  const interest = amount * RATE_ITC_WRONG / 100 / 365 * days;
+  const result = [{period:"ITC",dueDate:utilDate,actualDate:revDate,taxAmt:amount,cashBefore:0,days,principal:amount,interest,segments:[{days,rate:RATE_ITC_WRONG,amount:interest}],tag:"Wrong ITC",covidApplied:false}];
+  showResults(result, interest, document.getElementById("turnover").value, document.getElementById("state").value);
+  showTab("results");
+}
+
+// ============================================================
+// RESULTS RENDERING
+// ============================================================
+function showResults(results, totalInterest, turnover, state){
+  const totalTax = results.reduce((s,r)=>s+r.taxAmt,0);
+  const delayedCount = results.filter(r=>r.days>0).length;
+  const covidCount = results.filter(r=>r.covidApplied).length;
+
+  // Summary cards
+  document.getElementById("summary-grid").innerHTML = `
+    <div class="summary-card"><div class="amount">₹${fmt(totalTax)}</div><div class="label">Total Tax Amount</div></div>
+    <div class="summary-card"><div class="amount" style="color:#ef5350">₹${fmt(totalInterest)}</div><div class="label">Total Interest Payable</div></div>
+    <div class="summary-card"><div class="amount" style="color:#ff7043">${delayedCount}</div><div class="label">Periods with Delay</div></div>
+    <div class="summary-card"><div class="amount" style="color:#ef9a9a">${covidCount}</div><div class="label">COVID Concession Applied</div></div>`;
+
+  // Result table
+  const thead = `<thead><tr>
+    <th>Period</th><th>Due Date</th><th>Actual Date</th><th>Delay (Days)</th>
+    <th class="amount">Tax (₹)</th><th class="amount">Principal (₹)</th><th>Rate</th>
+    <th class="amount">Interest (₹)</th><th>Remark</th></tr></thead>`;
+  let tbody = "<tbody>";
+  results.forEach(r=>{
+    const rowClass = r.covidApplied?"covid-row":"";
+    const tagHtml = r.tag==="COVID Concession"?`<span class="tag tag-covid">COVID</span>`:
+                    r.tag==="On-time"?`<span class="tag tag-normal">✓ On-time</span>`:
+                    r.tag==="Wrong ITC"?`<span class="tag tag-disaster">ITC</span>`:`<span class="tag tag-normal">Normal</span>`;
+    const rateStr = r.segments.map(s=>`${s.rate}%×${s.days}d`).join(", ")||`${RATE_NORMAL}%`;
+    tbody += `<tr class="${rowClass}">
+      <td>${r.period||"—"}</td><td>${r.dueDate}</td><td>${r.actualDate}</td>
+      <td style="text-align:center;font-weight:600;color:${r.days>0?"#ef5350":"#66bb6a"}">${r.days}</td>
+      <td class="amount">₹${fmt(r.taxAmt)}</td>
+      <td class="amount">₹${fmt(r.principal)}</td>
+      <td style="font-size:.8rem;color:#90caf9">${rateStr}</td>
+      <td class="amount" style="font-weight:700;color:#ef5350">₹${fmt(r.interest)}</td>
+      <td>${tagHtml}</td></tr>`;
+    // COVID segment detail
+    if(r.covidApplied && r.segments.length>1){
+      tbody += `<tr><td colspan="9" style="padding:4px 12px;font-size:.78rem;color:#90caf9;background:#0d1422">
+        ↳ Segmented: ${r.segments.map(s=>`${s.rate}%×${s.days}d=₹${fmt(s.amount)}`).join(" + ")}</td></tr>`;
+    }
+  });
+  tbody += `<tr style="font-weight:700;background:#12173a">
+    <td colspan="7" style="color:#90caf9">TOTAL INTEREST PAYABLE</td>
+    <td class="amount" style="color:#ef5350;font-size:1.1rem">₹${fmt(totalInterest)}</td><td></td></tr>`;
+  tbody += "</tbody>";
+
+  document.getElementById("result-table").innerHTML = thead + tbody;
+
+  // Notes
+  let notes = `<div class="info-box">Interest calculated at <strong>18% p.a.</strong> on a 365-day basis as per <strong>Section 50 CGST Act, 2017</strong> read with <strong>Rule 88B</strong>.</div>`;
+  if(covidCount>0) notes += `<div class="info-box covid">⚠️ <strong>COVID-19 Concession Applied</strong> for ${covidCount} period(s) as per CBIC notifications (Notification No. 13/2021, 18/2021-CT and others).</div>`;
+  if(calcType==="filing") notes += `<div class="info-box">📌 <strong>Rule 88B(1):</strong> Cash available in e-Cash Ledger before due date has been excluded from the interest base.</div>`;
+  document.getElementById("result-notes").innerHTML = notes;
+
+  // Store for export
+  window._lastResults = results;
+  window._lastInterest = totalInterest;
+
+  document.getElementById("results-placeholder").style.display="none";
+  document.getElementById("results-content").style.display="block";
+}
+
+function fmt(n){ return (Math.round(n*100)/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+// ============================================================
+// EXCEL EXPORT
+// ============================================================
+function exportExcel(){
+  const results = window._lastResults;
+  if(!results){ alert("No results to export."); return; }
+  const rows = [["Period","Due Date","Actual Date","Days Delayed","Tax Amount (₹)","Interest Principal (₹)","Interest Rate","Interest Amount (₹)","Remark"]];
+  results.forEach(r=>{
+    const rate = r.segments.map(s=>`${s.rate}%x${s.days}d`).join("+");
+    rows.push([r.period,r.dueDate,r.actualDate,r.days,r.taxAmt,r.principal,rate,parseFloat(r.interest.toFixed(2)),r.tag]);
+  });
+  rows.push([]);
+  rows.push(["TOTAL INTEREST PAYABLE","","","","","","",parseFloat((window._lastInterest||0).toFixed(2))]);
+  rows.push([]);
+  rows.push(["Generated by GST Interest Calculator | Section 50 & Rule 88B | "+new Date().toLocaleDateString("en-IN")]);
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws["!cols"]=[{wch:12},{wch:12},{wch:12},{wch:14},{wch:18},{wch:22},{wch:18},{wch:20},{wch:20}];
+  XLSX.utils.book_append_sheet(wb,ws,"GST Interest Report");
+  XLSX.writeFile(wb,"GST_Interest_Report_"+new Date().toISOString().split("T")[0]+".xlsx");
+}
+</script>
+</body>
+</html>
